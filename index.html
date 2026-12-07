@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ズケイメーカー｜プリント用の正確な図</title>
+<meta name="description" content="三角形・四角形・円・おうぎ形・展開図・立体（直方体・角柱・角錐・円柱・円錐・球）・関数のグラフを数値で正確にかいて、長さや角度を入れ、PNG・SVG・TikZ で書き出せる数学の先生向けアプリ。">
+<meta name="theme-color" content="#1f6f62">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ズケイメーカー">
+<style>
+:root{--bg:#eef2ee;--card:#fff;--ink:#1f2a27;--sub:#6b7a75;--line:#d7e0db;--acc:#1f6f62;--acc2:#e0621b;--soft:#e4f1ec;--ok:#1d8a5b;--ng:#c8402f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","BIZ UDPGothic","Meiryo",system-ui,sans-serif;font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;background:var(--acc);color:#fff;position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:19px;letter-spacing:.06em;display:flex;align-items:baseline;gap:8px}
+header h1 small{font-size:11px;font-weight:normal;opacity:.85;letter-spacing:0}
+.sp{flex:1}
+.hb{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:8px;padding:6px 11px;font-size:13px;white-space:nowrap}
+.hb:hover{background:rgba(255,255,255,.28)}
+.hb:disabled{opacity:.4;cursor:default}
+.wrap{display:grid;grid-template-columns:236px minmax(0,1fr) 380px;gap:12px;padding:12px;align-items:start;max-width:1700px;margin:0 auto}
+aside.tp{position:sticky;top:58px;max-height:calc(100vh - 70px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 12px}
+.cat h3{font-size:12px;color:var(--sub);margin:10px 4px 6px;font-weight:600;letter-spacing:.05em}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tpl{border:1.5px solid var(--line);background:#fbfcfb;border-radius:10px;padding:5px 4px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:86px}
+.tpl:hover{border-color:#9cc3b8}
+.tpl.on{border-color:var(--acc);background:var(--soft);box-shadow:0 0 0 1px var(--acc) inset}
+.tpl .th{width:64px;height:50px;display:flex;align-items:center;justify-content:center}
+.tpl .th svg{max-width:64px;max-height:50px}
+.tpl .tn{font-size:11px;line-height:1.25;text-align:center;color:#33433e}
+.center{min-width:0}
+.paper{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.ptop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.ptop h2{margin:0;font-size:16px}
+.zoom{display:flex;gap:2px;align-items:center;margin-left:auto}
+.zoom button{border:1px solid var(--line);background:#fff;border-radius:7px;width:30px;height:28px}
+.zoom #zReal{width:auto;padding:0 8px;font-size:12px}
+.zoom span{font-size:12px;color:var(--sub);min-width:38px;text-align:center}
+#figWrap{position:relative;overflow:auto;min-height:340px;height:calc(100vh - 250px);display:flex;padding:24px;border-radius:10px;
+  background-color:#fff;background-image:linear-gradient(#f1f4f2 1px,transparent 1px),linear-gradient(90deg,#f1f4f2 1px,transparent 1px);background-size:20px 20px}
+#fig{margin:auto}
+#fig svg{display:block;overflow:visible}
+#fig .hit{cursor:pointer}
+#fig path.hit:hover{stroke:rgba(224,98,27,.22)}
+#fig text.hit:hover{fill:var(--acc2)}
+#err{position:absolute;left:12px;right:12px;top:12px;background:#fff1ee;border:1px solid #f0b8ad;color:var(--ng);padding:8px 12px;border-radius:9px;font-weight:600;z-index:2}
+#dims{font-size:12px;color:var(--sub);margin:6px 2px 0}
+.exp{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.exp button{border:1.5px solid var(--acc);background:#fff;color:var(--acc);border-radius:10px;padding:9px 14px;font-weight:600}
+.exp button.pri{background:var(--acc);color:#fff}
+.exp button:hover{filter:brightness(.96)}
+#tikzBox{margin-top:10px}
+#tikzBox textarea{width:100%;height:220px;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fafbfa}
+.tkbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;font-size:13px}
+.tkbar button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px}
+.side{display:flex;flex-direction:column;gap:10px}
+details.pn{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+details.pn>summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:700;display:flex;align-items:center;gap:8px;user-select:none}
+details.pn>summary::-webkit-details-marker{display:none}
+details.pn>summary::before{content:"▸";color:var(--acc);transition:transform .15s}
+details.pn[open]>summary::before{transform:rotate(90deg)}
+details.pn>summary small{font-weight:normal;color:var(--sub);font-size:12px}
+.pb{padding:2px 14px 14px}
+.fld{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0}
+.fld>span:first-child{color:#33433e}
+.fld.wide{flex-direction:column;align-items:stretch;gap:4px}
+.fld input[type=text]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px}
+.fld select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;max-width:190px}
+.numw{display:flex;align-items:center;gap:4px}
+.numw input{width:92px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;text-align:right;font-size:15px}
+.numw i{font-style:normal;color:var(--sub);min-width:18px}
+.chk{display:flex;align-items:center;gap:6px;margin:8px 0}
+.help{font-size:12px;color:var(--sub);margin:6px 0;line-height:1.55}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.seg2{display:flex;gap:0;margin:8px 0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg2 button{flex:1;border:0;background:#fff;padding:7px 4px;font-size:12.5px}
+.seg2 button.on{background:var(--acc);color:#fff;font-weight:600}
+#editor h4,#checks h4{margin:12px 0 4px;font-size:13px}
+#editor h4 small{font-weight:normal;color:var(--sub);font-size:11px;margin-left:4px}
+.rows{display:flex;flex-direction:column;gap:3px}
+.row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:5px 6px;border-radius:8px;border:1px solid transparent;font-size:12.5px}
+.row:nth-child(odd){background:#f6f8f7}
+.row.sel{border-color:var(--acc2);background:#fff4ec}
+.row.flash{animation:fl .9s}
+@keyframes fl{0%{background:#ffd9bf}100%{}}
+.row .nm{font-family:"Times New Roman",serif;font-style:italic;font-size:15px;min-width:34px;cursor:pointer}
+.row .nm.w{font-family:inherit;font-style:normal;font-size:12.5px;min-width:70px}
+.row input[type=text].s{width:46px}
+.row input[type=text].m{width:84px}
+.row input[type=text]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+.row select{padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:12px;max-width:124px}
+.row label{display:flex;align-items:center;gap:2px;white-space:nowrap}
+.row .real{font-size:11px;color:var(--sub);margin-left:auto}
+button.x{border:0;background:#f3dcd7;color:var(--ng);border-radius:6px;width:24px;height:24px;line-height:1;font-size:15px}
+.addsec{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.addsec h5{margin:2px 0 6px;font-size:13px}
+.addrow{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0;font-size:13px}
+.addrow select,.addrow input{padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.addrow input.s{width:52px}
+button.pri{border:0;background:var(--acc);color:#fff;border-radius:8px;padding:6px 12px;font-weight:600}
+.flist{border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:8px 0;background:#fafcfb}
+.fhead{font-size:12px;color:var(--sub);margin-bottom:4px}
+.frow{border-bottom:1px dashed var(--line);padding:6px 0}
+.frow .r1,.frow .r2{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:3px 0;font-size:12.5px}
+.frow .r1 input[data-ff=expr]{flex:1;min-width:120px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font-family:"Times New Roman",serif;font-size:15px}
+.frow input[type=number]{width:62px;padding:4px 5px;border:1px solid var(--line);border-radius:6px}
+.frow input.s{width:52px;padding:4px 5px;border:1px solid var(--line);border-radius:6px}
+.frow select{padding:3px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.flist .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.flist .btns button{border:1px solid var(--acc);color:var(--acc);background:#fff;border-radius:8px;padding:5px 10px;font-size:12.5px}
+.ck{font-size:12.5px;padding:6px 8px;border-radius:8px;margin:3px 0;line-height:1.5}
+.ck.ok{background:#e8f5ee}.ck.ok b{color:var(--ok)}
+.ck.ng{background:#fdeae6}.ck.ng b{color:var(--ng)}
+.ck.na{background:#f3f5f4}
+.badge{font-size:12px;border-radius:999px;padding:1px 8px;font-weight:700}
+.badge.ok{background:#e1f3e9;color:var(--ok)}.badge.ng{background:#fde0da;color:var(--ng)}
+dialog{border:0;border-radius:16px;padding:0;max-width:640px;width:calc(100% - 30px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,30,28,.45)}
+.dh{display:flex;align-items:center;padding:12px 16px;background:var(--acc);color:#fff}
+.dh h3{margin:0;font-size:16px;flex:1}
+.dh .close{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:4px 10px}
+.db{padding:14px 18px;max-height:70vh;overflow:auto;line-height:1.7}
+.db h4{margin:14px 0 4px;color:var(--acc)}
+.db ol,.db ul{padding-left:1.3em;margin:4px 0}
+.sv{display:flex;gap:6px;margin:5px 0}
+.sv .op{flex:1;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column}
+.sv .op small{color:var(--sub)}
+.sv .x{width:34px;height:auto}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);background:#1f2a27;color:#fff;padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;font-size:13px}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:1250px){.wrap{grid-template-columns:200px minmax(0,1fr) 340px}.tgrid{grid-template-columns:1fr 1fr}.tpl .th{width:54px;height:42px}}
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr;padding:8px}
+  aside.tp{position:static;max-height:none;display:flex;gap:14px;overflow-x:auto;padding:6px 8px 8px;-webkit-overflow-scrolling:touch}
+  .cat{flex:none}.cat h3{margin:2px 4px 5px}
+  .tgrid{display:flex;gap:6px}
+  .tpl{width:86px;min-height:80px}
+  #figWrap{height:auto;min-height:260px}
+  header h1 small{display:none}
+}
+@media print{header,aside,.side,.exp,#tikzBox,.ptop,#dims{display:none!important}.wrap{display:block}#figWrap{background:none;border:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ズケイメーカー <small>プリント用の正確な図</small></h1>
+  <span class="sp"></span>
+  <button class="hb" id="bUndo" title="元に戻す（⌘Z）">↶ 戻す</button>
+  <button class="hb" id="bRedo" title="やり直す（⇧⌘Z）">↷</button>
+  <button class="hb" id="bSave">保存</button>
+  <button class="hb" id="bOpen">開く</button>
+  <button class="hb" id="bShare" title="この図を開けるリンクをコピー">リンクで共有</button>
+  <button class="hb" id="bHelp">使い方</button>
+</header>
+<div class="wrap">
+  <aside class="tp" id="tpls" aria-label="図の種類"></aside>
+  <section class="center">
+    <div class="paper">
+      <div class="ptop"><h2 id="tplName"></h2>
+        <div class="zoom"><button id="zOut" title="小さく">−</button><span id="zoomLbl"></span><button id="zIn" title="大きく">＋</button><button id="zReal" title="画面で実際の大きさ">実寸</button><button id="zFit" title="画面に合わせる" style="width:auto;padding:0 8px;font-size:12px">全体</button></div></div>
+      <div id="figWrap"><div id="err" hidden></div><div id="fig"></div></div>
+      <div id="dims"></div>
+      <div class="exp">
+        <button class="pri" id="bCopyImg">画像をコピー</button>
+        <button id="bPng">PNGで保存</button>
+        <button id="bSvg">SVGで保存</button>
+        <button id="bTikz">TikZ（TeX）</button>
+      </div>
+      <div id="tikzBox" hidden>
+        <div class="tkbar"><button id="bTikzCopy">コードをコピー</button><button id="bTikzSave">.tex で保存</button>
+          <label><input type="checkbox" id="tkStand"> そのままコンパイルできる文書にする（LuaLaTeX）</label></div>
+        <textarea id="tikzOut" readonly spellcheck="false"></textarea>
+        <p class="help">プリントの .tex に貼るだけで使えます（追加のパッケージは tikz だけ）。座標は cm で、画面の図と同じ大きさになります。</p>
+      </div>
+    </div>
+  </section>
+  <section class="side">
+    <details class="pn" id="pParams" open><summary>数値 <small>長さ・角度を入れる</small></summary><div class="pb" id="params"></div></details>
+    <details class="pn" id="pLook" open><summary>見た目 <small>大きさ・文字・向き</small></summary><div class="pb" id="look"></div></details>
+    <details class="pn" id="pEdit" open><summary>点・線・角 <small>図をクリックしてもえらべます</small></summary><div class="pb"><div id="editor"></div>
+      <div id="addBox">
+        <div class="addsec"><h5>＋ 点を追加</h5><div id="addPt"></div></div>
+        <div class="addsec"><h5>＋ 線を追加（補助線・対角線・切り口など）</h5><div id="addSeg"></div></div>
+        <div class="addsec"><h5>＋ 角の印を追加</h5><div id="addAng"></div></div>
+      </div></div></details>
+    <details class="pn" id="pCheck" open><summary>確かめ <span class="badge ok" id="chkBadge">✓</span> <small>図と数値が合っているか</small></summary><div class="pb" id="checks"></div></details>
+    <p class="help" style="text-align:center"><button class="hb" id="bReset" style="background:#fff;color:var(--sub);border:1px solid var(--line)">この図をはじめの状態にもどす</button></p>
+  </section>
+</div>
+
+<dialog id="dlgOpen"><div class="dh"><h3>保存した図を開く</h3><button class="close">閉じる</button></div><div class="db" id="savedList"></div></dialog>
+<dialog id="dlgHelp"><div class="dh"><h3>ズケイメーカーの使い方</h3><button class="close">閉じる</button></div><div class="db">
+  <h4>1. 図の種類をえらぶ</h4>
+  <p>左の一覧から、三角形・四角形・円・展開図・立体・関数のグラフなどをえらびます。</p>
+  <h4>2. 数値を入れる</h4>
+  <p>「数値」に長さや角度を入れると、その比のとおりに図がかけます（目分量の図にはなりません）。図の大きさは「見た目」の「図の大きさ」で決めます（長い方の辺が何 cm か）。</p>
+  <h4>3. 長さ・角度・名前を入れる</h4>
+  <ul>
+    <li>図の線や点をクリックすると、その行がえらばれます。</li>
+    <li>線の「書く」にチェックで長さが入ります。文字を「x cm」や「?」に変えることもできます。</li>
+    <li>等しい印（｜、｜｜）や平行の印（＞）、点線・実線もえらべます。</li>
+    <li>角は「印」と「書く」で、弧や直角の印・角度が入ります。</li>
+  </ul>
+  <h4>4. 点・線を追加する</h4>
+  <p>辺の中点（1:1）や m:n に分ける点、垂線の足、交点を追加して、補助線・対角線・立体の切り口などをかけます。立体の中を通る線は自動で点線になります。</p>
+  <h4>5. 確かめる</h4>
+  <p>「確かめ」で、図に書いた数値と実際の形の長さ・角度が合っているかを自動でチェックします。自分で「40°」などと書きかえて、実際とちがうときは ⚠ が出ます。</p>
+  <h4>6. 書き出す</h4>
+  <ul>
+    <li><b>画像をコピー</b>：Word・Googleドキュメント・スライドにそのまま貼れます（300dpi）。</li>
+    <li><b>PNG / SVG で保存</b>：SVG は拡大してもきれいな図です。</li>
+    <li><b>TikZ（TeX）</b>：プリントの .tex に貼れるコードです。</li>
+  </ul>
+  <h4>保存・共有</h4>
+  <p>「保存」はこの端末のブラウザに保存します。「リンクで共有」は、図の中身をリンクに入れてコピーします（サーバーには送りません）。ほかの先生にリンクを送れば、同じ図をそのまま直せます。</p>
+</div></dialog>
+<div id="toast"></div>
+<script src="geom.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

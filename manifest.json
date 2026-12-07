@@ -1,0 +1,17 @@
+{
+  "name": "ズケイメーカー｜プリント用の正確な図",
+  "short_name": "ズケイメーカー",
+  "description": "三角形・円・展開図・立体・関数のグラフを数値で正確にかき、長さや角度を入れて PNG・SVG・TikZ で書き出せる数学の先生向けアプリ。",
+  "id": "/zukei-maker/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef2ee",
+  "theme_color": "#1f6f62",
+  "lang": "ja",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
