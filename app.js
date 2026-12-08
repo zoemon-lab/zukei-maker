@@ -10,7 +10,7 @@ const DEF_OPT = { unit: 'cm', font: 'M', lw: 0.8, fill: false, dec: 1, zoom: 'fi
 let S = loadState() || { tpl: 'tri_sss', per: {}, opt: { ...DEF_OPT } };
 S.opt = { ...DEF_OPT, ...S.opt };
 if (!ZK.TPL[S.tpl]) S.tpl = 'tri_sss';
-let sel = null, lastScene = null, idSeq = Date.now() % 100000;
+let holdZ = false, lastZ = null, sel = null, selLid = null, drag = null, lastTap = { lid: null, t: 0 }, lastScene = null, idSeq = Date.now() % 100000;
 const undoStack = [], redoStack = [];
 let lastSnap = null;
 
@@ -65,11 +65,13 @@ function render(opts = {}) {
 function drawFig() {
   const sc = lastScene; if (!sc) return;
   const fig = $('#fig');
-  fig.innerHTML = ZK.toSVG(sc, { hit: true, sel });
+  fig.innerHTML = ZK.toSVG(sc, { hit: true, sel, selLid });
+  const nm = Object.keys(cur().lab || {}).length; const rb = $('#bLabReset'); if (rb) { rb.hidden = !nm; rb.textContent = '動かした文字をもとにもどす（' + nm + '）'; }
   const b = ZK.bbox(sc.prims), W = b.x1 - b.x0, H = b.y1 - b.y0;
   const svg = fig.querySelector('svg');
   let z = S.opt.zoom || 'fit';
-  if (z === 'fit') { const wr = $('#figWrap'), aw = wr.clientWidth - 50, ah = Math.max(300, wr.clientHeight - 50); z = Math.max(0.5, Math.min(3, aw / (W * 37.795), ah / (H * 37.795))); }
+  if (z === 'fit') { const wr = $('#figWrap'), aw = wr.clientWidth - 50, ah = Math.max(300, wr.clientHeight - 50); z = Math.max(0.5, Math.min(3, aw / (W * 37.795), ah / (H * 37.795))); if (holdZ && lastZ) z = Math.min(lastZ, z * 1.15); }
+  lastZ = z;
   const px = 37.795 * z;
   svg.style.width = (W * px) + 'px'; svg.style.height = (H * px) + 'px';
   svg.removeAttribute('width'); svg.removeAttribute('height');
@@ -182,6 +184,7 @@ function renderLook() {
   h += `<label class="fld"><span>文字の大きさ</span><select data-g="font">${[['S', '小'], ['M', '中'], ['L', '大'], ['XL', '特大']].map(([a, b]) => `<option value="${a}"${o.font === a ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
   h += `<label class="fld"><span>線の太さ</span><select data-g="lw">${[[0.5, '細い'], [0.8, 'ふつう'], [1.1, '太い'], [1.5, 'もっと太い']].map(([a, b]) => `<option value="${a}"${+o.lw === a ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
   h += `<label class="fld"><span>小数の位</span><select data-g="dec">${[[1, '小数第1位まで'], [2, '小数第2位まで']].map(([a, b]) => `<option value="${a}"${+o.dec === a ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
+  h += `<p class="help">図の中の数字や文字は<b>ドラッグで動かせます</b>。クリックしてえらぶと矢印キーで少しずつ（Shift で大きく）、ダブルクリックでもとの位置。</p><button class="sbtn" id="bLabReset" hidden></button>`;
   if (dim === 2 && !t.graph) {
     h += `<label class="chk"><input type="checkbox" data-g="fill" ${o.fill ? 'checked' : ''}> 図形にうすく色をぬる</label>`;
     h += `<label class="fld wide"><span>回す <b id="rotV">${v.rot || 0}°</b></span><input type="range" min="-180" max="180" step="5" data-v="rot" value="${v.rot || 0}"></label>`;
@@ -203,7 +206,7 @@ $('#look').addEventListener('input', e => {
   else if (el.dataset.g) { S.opt[el.dataset.g] = el.type === 'checkbox' ? el.checked : (el.dataset.g === 'lw' || el.dataset.g === 'dec' ? +el.value : el.value); if (el.dataset.g === 'unit') renderParams(); render(); }
   else if (el.dataset.v) { st.view[el.dataset.v] = el.type === 'checkbox' ? el.checked : +el.value; const b = el.closest('label').querySelector('b'); if (b) b.textContent = el.dataset.v === 'k' ? '×' + el.value : el.value + '°'; render({ editor: el.type === 'checkbox' || ZK.TPL[S.tpl].view?.mode === 'ortho' ? true : true }); }
 });
-$('#look').addEventListener('click', e => { const m = e.target.dataset.mode; if (!m) return; cur().view.mode = m; renderLook(); render(); });
+$('#look').addEventListener('click', e => { if (e.target.id === 'bLabReset') { if (!confirm('動かした文字を、ぜんぶ自動の位置にもどしますか？')) return; cur().lab = {}; selLid = null; render({ editor: false }); return; } const m = e.target.dataset.mode; if (!m) return; cur().view.mode = m; renderLook(); render(); });
 
 // ---- 点・線・角の編集
 const POS = [['auto', '自動'], ['u', '上'], ['d', '下'], ['l', '左'], ['r', '右'], ['ul', '左上'], ['ur', '右上'], ['dl', '左下'], ['dr', '右下']];
@@ -295,7 +298,54 @@ function selectKey(k, scroll) {
     if (r) { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const inp = r.querySelector('input[type=checkbox][data-f=show]'); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 900); }
   }
 }
+// ---- 文字（数字・名前）をドラッグで動かす
+const isFree = k => !/^(grid|axis|fill|text|dot|T:|F:)/.test(k);
+function moveLab(lid, dx, dy) { const st = cur(); st.lab = st.lab || {}; const o = st.lab[lid] || [0, 0]; const v = [Math.round((o[0] + dx) * 1000) / 1000, Math.round((o[1] + dy) * 1000) / 1000]; if (Math.abs(v[0]) < 1e-3 && Math.abs(v[1]) < 1e-3) delete st.lab[lid]; else st.lab[lid] = v; }
+$('#fig').addEventListener('pointerdown', e => {
+  const t = e.target.closest('text[data-lid]'); if (!t || e.button > 0) return;
+  e.preventDefault();
+  const svg = $('#fig svg'), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  const b = ZK.bbox(lastScene.prims);
+  drag = { lid: t.dataset.lid, key: t.dataset.k, el: t, x0: e.clientX, y0: e.clientY, ppc: r.width / (b.x1 - b.x0), ptpx: vb.width / r.width, moved: false };
+  t.setPointerCapture(e.pointerId);
+});
+$('#fig').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+  drag.moved = true;
+  drag.el.setAttribute('transform', `translate(${dx * drag.ptpx} ${dy * drag.ptpx})`);
+  drag.el.classList.add('lsel');
+});
+$('#fig').addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  selLid = d.lid;
+  const now = Date.now();
+  if (!d.moved && lastTap.lid === d.lid && now - lastTap.t < 400) { // ダブルクリック（ダブルタップ）でもとの位置
+    lastTap = { lid: null, t: 0 }; const st = cur();
+    if (st.lab && st.lab[d.lid]) { delete st.lab[d.lid]; render({ editor: false }); toast('文字をもとの位置にもどしました'); }
+    return;
+  }
+  lastTap = { lid: d.moved ? null : d.lid, t: now };
+  if (d.moved) moveLab(d.lid, (e.clientX - d.x0) / d.ppc, -(e.clientY - d.y0) / d.ppc);
+  if (isFree(d.key)) { sel = d.key; openPanel('pEdit'); $$('#editor .row').forEach(r => r.classList.toggle('sel', r.dataset.k === sel)); const row = $$('#editor .row').find(r => r.dataset.k === sel); if (row && !d.moved) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  holdZ = true; if (d.moved) render({ editor: false }); else drawFig(); holdZ = false;
+  if (d.moved) toast('文字を動かしました（矢印キーで細かく、ダブルクリックでもとの位置）');
+});
+$('#fig').addEventListener('pointercancel', () => { drag = null; drawFig(); });
+document.addEventListener('keydown', e => {
+  if (!selLid || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+  if (e.key === 'Escape') { selLid = null; drawFig(); return; }
+  if (!m) return;
+  e.preventDefault();
+  const st = e.shiftKey ? 0.2 : 0.05; moveLab(selLid, m[0] * st, m[1] * st); holdZ = true; render({ editor: false }); holdZ = false;
+});
+
 $('#fig').addEventListener('click', e => {
+  if (e.target.closest('text[data-lid]')) return; // 文字は pointerup であつかう
+  selLid = null;
   const el = e.target.closest('[data-k]');
   if (!el) { if (sel) { sel = null; $$('#editor .row').forEach(r => r.classList.remove('sel')); drawFig(); } return; }
   const k = el.dataset.k;

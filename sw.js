@@ -1,5 +1,5 @@
 // オフラインでも動くようにアプリ本体をキャッシュ（中身を変えたら CACHE の番号を上げる）
-const CACHE='zukei-maker-v1';
+const CACHE='zukei-maker-v2';
 const ASSETS=['./','./index.html','./geom.js','./app.js','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting()});
 // 同じドメインのほかのアプリのキャッシュは消さない

@@ -47,6 +47,10 @@ aside.tp{position:sticky;top:58px;max-height:calc(100vh - 70px);overflow:auto;ba
 #fig{margin:auto}
 #fig svg{display:block;overflow:visible}
 #fig .hit{cursor:pointer}
+#fig text.lab{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#fig text.lab:hover,#fig text.lsel{fill:var(--acc2)}
+#fig text.lsel{paint-order:stroke;stroke:#ffe3d1;stroke-width:3px}
+.sbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:12.5px;color:var(--acc);margin:2px 0 6px}
 #fig path.hit:hover{stroke:rgba(224,98,27,.22)}
 #fig text.hit:hover{fill:var(--acc2)}
 #err{position:absolute;left:12px;right:12px;top:12px;background:#fff1ee;border:1px solid #f0b8ad;color:var(--ng);padding:8px 12px;border-radius:9px;font-weight:600;z-index:2}
@@ -166,6 +170,7 @@ dialog::backdrop{background:rgba(20,30,28,.45)}
         <div class="zoom"><button id="zOut" title="小さく">−</button><span id="zoomLbl"></span><button id="zIn" title="大きく">＋</button><button id="zReal" title="画面で実際の大きさ">実寸</button><button id="zFit" title="画面に合わせる" style="width:auto;padding:0 8px;font-size:12px">全体</button></div></div>
       <div id="figWrap"><div id="err" hidden></div><div id="fig"></div></div>
       <div id="dims"></div>
+      <p class="help" style="margin:2px">💡 数字や文字は図の上でドラッグして動かせます（矢印キーで細かく、ダブルクリックでもとの位置）。</p>
       <div class="exp">
         <button class="pri" id="bCopyImg">画像をコピー</button>
         <button id="bPng">PNGで保存</button>

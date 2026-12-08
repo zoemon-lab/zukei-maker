@@ -654,6 +654,7 @@ const DIRS = { u: [0, 1], d: [0, -1], l: [-1, 0], r: [1, 0], ur: [0.7071, 0.7071
 
 // ===== 組み立て：図のもと＋上書き＋追加 → 描く部品 =====
 function resolve(g, st, opt) {
+  LAB = st.lab || {};
   const ov = st.ov || {}, ex = st.extra || { pts: [], segs: [], angs: [] };
   const view = st.view || {};
   const proj = makeProj(g, view);
@@ -925,12 +926,12 @@ function resolve(g, st, opt) {
     pushLabel(prims, P, d, dot ? 0.1 : 0.07, name(n), fontPt, 'P:' + n, true);
   }
   // 自由な文字
-  for (const t of g.texts) {
+  for (const [ti, t] of g.texts.entries()) {
     const P = cp(t.at);
     if (t.tick) { // 目もりの小さな線
       const L_ = 0.06; prims.push({ t: 'path', pts: t.tick === 'x' ? [[P[0], P[1] - L_], [P[0], P[1] + L_]] : [[P[0] - L_, P[1]], [P[0] + L_, P[1]]], w: 0.5, key: 'axis' });
     }
-    pushLabel(prims, P, n2(t.dir || [0, 1]), t.tick ? 0.1 : 0.08, t.s, t.small ? fontPt * 0.8 : fontPt, t.key || 'text', /^[A-Za-z]$/.test(t.s));
+    pushLabel(prims, P, n2(t.dir || [0, 1]), t.tick ? 0.1 : 0.08, t.s, t.small ? fontPt * 0.8 : fontPt, t.key || 'text', /^[A-Za-z]$/.test(t.s), t.key === 'T:n' ? 'T:n#' + t.s + '#' + t.tick : (t.key || 'text') + (t.key && /^F:/.test(t.key) ? '' : '#' + ti));
   }
   for (const d of g.dots || []) { const P = cp(d.at); prims.push({ t: 'dot', x: P[0], y: P[1], r: 0.055, open: d.open, key: 'dot' }); }
 
@@ -952,9 +953,13 @@ function checkOne(nm, text, actual, isAng, opt) {
   const ok = Math.abs(p.v - actual) <= Math.max(0.006 * Math.abs(actual), isAng ? 0.06 : 0.006);
   return { ok, name: nm, msg: ok ? '「' + text + '」＝ 実際 ' + act : '「' + text + '」と書いていますが、図の実際は ' + act + ' です' };
 }
-function pushLabel(prims, P, d, gap, s, pt, key, isName) {
+// 文字の位置：自動の位置＋ユーザーがずらした分（cm）。lid は文字ごとの名前
+let LAB = {};
+function pushLabel(prims, P, d, gap, s, pt, key, isName, lid) {
   const box = textBox(s, pt), r = gap + ext(box, d);
-  prims.push({ t: 'text', x: P[0] + d[0] * r, y: P[1] + d[1] * r, s: String(s), pt, key, name: !!isName, box });
+  lid = lid || key;
+  const off = LAB[lid] || [0, 0];
+  prims.push({ t: 'text', x: P[0] + d[0] * r + off[0], y: P[1] + d[1] * r + off[1], s: String(s), pt, key, lid, moved: !!(off[0] || off[1]), name: !!isName, box });
 }
 
 // ===== 外わく =====
@@ -1014,7 +1019,7 @@ function toSVG(scene, o = {}) {
     } else if (p.t === 'dot') {
       out.push(`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${(p.r * PT).toFixed(2)}" fill="${p.open ? '#fff' : col}" stroke="${col}" stroke-width="0.6"/>`);
     } else if (p.t === 'text') {
-      out.push(`<text x="${X(p.x)}" y="${Y(p.y)}" font-size="${p.pt}" text-anchor="middle" dominant-baseline="central" fill="${col}"${o.hit && p.key ? ` class="hit" data-k="${esc(p.key)}"` : ''}>${svgRuns(p.s, p.name)}</text>`);
+      out.push(`<text x="${X(p.x)}" y="${Y(p.y)}" font-size="${p.pt}" text-anchor="middle" dominant-baseline="central" fill="${col}"${o.hit && p.key ? ` class="hit lab${o.selLid === p.lid ? ' lsel' : ''}" data-k="${esc(p.key)}" data-lid="${esc(p.lid)}"` : ''}>${svgRuns(p.s, p.name)}</text>`);
     }
   }
   out.push('</svg>');
